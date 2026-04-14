@@ -3,20 +3,30 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Poket Samiti Manager API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: groups
+    description: Samiti group management
+  - name: payments
+    description: Payment tracking
+  - name: admin
+    description: Admin operations
+  - name: dashboard
+    description: Dashboard summaries
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +34,388 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /ping:
+    get:
+      operationId: ping
+      tags: [health]
+      summary: Keep-alive ping
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PingResponse"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /groups:
+    get:
+      operationId: listGroups
+      tags: [groups]
+      summary: List user's groups
+      responses:
+        "200":
+          description: Groups list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Group"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createGroup
+      tags: [groups]
+      summary: Create a new samiti group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGroupBody"
+      responses:
+        "201":
+          description: Group created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /groups/{groupId}:
+    get:
+      operationId: getGroupDetails
+      tags: [groups]
+      summary: Get group details
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Group details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupDetails"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /groups/join:
+    post:
+      operationId: joinGroup
+      tags: [groups]
+      summary: Join a group by invite code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinGroupBody"
+      responses:
+        "200":
+          description: Joined
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /groups/{groupId}/members:
+    get:
+      operationId: getGroupMembers
+      tags: [groups]
+      summary: Get group members
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Members list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Member"
+
+  /payments/record:
+    post:
+      operationId: recordPayment
+      tags: [payments]
+      summary: Record a payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordPaymentBody"
+      responses:
+        "201":
+          description: Payment recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payments/status/{groupId}:
+    get:
+      operationId: getPaymentStatus
+      tags: [payments]
+      summary: Get payment status for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payment status
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentStatus"
+
+  /payments/report/{groupId}:
+    get:
+      operationId: getPaymentReport
+      tags: [payments]
+      summary: Get payment report for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payment report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentReport"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary for current user
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginBody"
+      responses:
+        "200":
+          description: Admin token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAuthResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard stats
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/groups:
+    get:
+      operationId: getAdminGroups
+      tags: [admin]
+      summary: List all groups (admin)
+      responses:
+        "200":
+          description: All groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Group"
+
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      summary: List all users (admin)
+      responses:
+        "200":
+          description: All users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /admin/adjust-payment:
+    post:
+      operationId: adminAdjustPayment
+      tags: [admin]
+      summary: Adjust a payment (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdjustPaymentBody"
+      responses:
+        "200":
+          description: Payment adjusted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+
+  /admin/force-complete:
+    post:
+      operationId: adminForceComplete
+      tags: [admin]
+      summary: Force complete a group cycle (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForceCompleteBody"
+      responses:
+        "200":
+          description: Cycle completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +426,413 @@ components:
       required:
         - status
 
+    PingResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        timestamp:
+          type: string
+      required:
+        - status
+        - timestamp
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    RegisterBody:
+      type: object
+      properties:
+        phone:
+          type: string
+        name:
+          type: string
+      required:
+        - phone
+        - name
+
+    LoginBody:
+      type: object
+      properties:
+        phone:
+          type: string
+      required:
+        - phone
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        phone:
+          type: string
+        name:
+          type: string
+        isAdmin:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - phone
+        - name
+        - isAdmin
+        - createdAt
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    CreateGroupBody:
+      type: object
+      properties:
+        name:
+          type: string
+        monthlyAmount:
+          type: number
+        totalMembers:
+          type: integer
+        startDate:
+          type: string
+          format: date-time
+      required:
+        - name
+        - monthlyAmount
+        - totalMembers
+
+    Group:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        inviteCode:
+          type: string
+        monthlyAmount:
+          type: number
+        totalMembers:
+          type: integer
+        currentMonth:
+          type: integer
+        isComplete:
+          type: boolean
+        isPremium:
+          type: boolean
+        creatorId:
+          type: integer
+        startDate:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        memberCount:
+          type: integer
+      required:
+        - id
+        - name
+        - inviteCode
+        - monthlyAmount
+        - totalMembers
+        - currentMonth
+        - isComplete
+        - isPremium
+        - creatorId
+        - createdAt
+
+    GroupDetails:
+      type: object
+      properties:
+        group:
+          $ref: "#/components/schemas/Group"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payment"
+        currentRecipient:
+          $ref: "#/components/schemas/Member"
+      required:
+        - group
+        - members
+        - payments
+
+    JoinGroupBody:
+      type: object
+      properties:
+        inviteCode:
+          type: string
+      required:
+        - inviteCode
+
+    Member:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        groupId:
+          type: integer
+        slotNumber:
+          type: integer
+        userName:
+          type: string
+        userPhone:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - groupId
+        - slotNumber
+        - userName
+
+    RecordPaymentBody:
+      type: object
+      properties:
+        groupId:
+          type: integer
+        month:
+          type: integer
+        amount:
+          type: number
+      required:
+        - groupId
+        - month
+        - amount
+
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        userId:
+          type: integer
+        month:
+          type: integer
+        amount:
+          type: number
+        paidAt:
+          type: string
+          format: date-time
+        userName:
+          type: string
+      required:
+        - id
+        - groupId
+        - userId
+        - month
+        - amount
+        - paidAt
+
+    PaymentStatus:
+      type: object
+      properties:
+        userId:
+          type: integer
+        userName:
+          type: string
+        month:
+          type: integer
+        paid:
+          type: boolean
+        amount:
+          type: ["number", "null"]
+        paidAt:
+          type: ["string", "null"]
+          format: date-time
+      required:
+        - userId
+        - userName
+        - month
+        - paid
+
+    PaymentReport:
+      type: object
+      properties:
+        groupId:
+          type: integer
+        groupName:
+          type: string
+        totalCollected:
+          type: number
+        totalExpected:
+          type: number
+        completionPercentage:
+          type: number
+        monthlyBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyBreakdown"
+      required:
+        - groupId
+        - groupName
+        - totalCollected
+        - totalExpected
+        - completionPercentage
+        - monthlyBreakdown
+
+    MonthlyBreakdown:
+      type: object
+      properties:
+        month:
+          type: integer
+        collected:
+          type: number
+        expected:
+          type: number
+        paidCount:
+          type: integer
+        totalCount:
+          type: integer
+      required:
+        - month
+        - collected
+        - expected
+        - paidCount
+        - totalCount
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalGroups:
+          type: integer
+        activeGroups:
+          type: integer
+        totalPaid:
+          type: number
+        totalDue:
+          type: number
+        recentPayments:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentPayment"
+        upcomingDues:
+          type: array
+          items:
+            $ref: "#/components/schemas/UpcomingDue"
+      required:
+        - totalGroups
+        - activeGroups
+        - totalPaid
+        - totalDue
+        - recentPayments
+        - upcomingDues
+
+    RecentPayment:
+      type: object
+      properties:
+        groupName:
+          type: string
+        amount:
+          type: number
+        month:
+          type: integer
+        paidAt:
+          type: string
+          format: date-time
+      required:
+        - groupName
+        - amount
+        - month
+        - paidAt
+
+    UpcomingDue:
+      type: object
+      properties:
+        groupId:
+          type: integer
+        groupName:
+          type: string
+        monthlyAmount:
+          type: number
+        currentMonth:
+          type: integer
+        paid:
+          type: boolean
+      required:
+        - groupId
+        - groupName
+        - monthlyAmount
+        - currentMonth
+        - paid
+
+    AdminLoginBody:
+      type: object
+      properties:
+        phone:
+          type: string
+        adminKey:
+          type: string
+      required:
+        - phone
+        - adminKey
+
+    AdminAuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+      required:
+        - token
+
+    AdminStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalGroups:
+          type: integer
+        activeGroups:
+          type: integer
+        completedGroups:
+          type: integer
+        totalPayments:
+          type: number
+      required:
+        - totalUsers
+        - totalGroups
+        - activeGroups
+        - completedGroups
+        - totalPayments
+
+    AdjustPaymentBody:
+      type: object
+      properties:
+        paymentId:
+          type: integer
+        amount:
+          type: number
+      required:
+        - paymentId
+        - amount
+
+    ForceCompleteBody:
+      type: object
+      properties:
+        groupId:
+          type: integer
+      required:
+        - groupId

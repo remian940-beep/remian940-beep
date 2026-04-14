@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Poket Samiti Manager"
+version = "1.0.0"
+id = "artifacts/poket-samiti"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23926
+
+[services.development]
+run = "pnpm --filter @workspace/poket-samiti run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/poket-samiti", "run", "build" ]
+publicDir = "artifacts/poket-samiti/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23926"
+BASE_PATH = "/"
